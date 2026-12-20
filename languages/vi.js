@@ -94,7 +94,7 @@ Blockly.Msg.ROBOTICS_STEPPER_RELEASE = "thả trục (ngắt dòng)"
 Blockly.Msg.ROBOTICS_STEPPER_STOP_TOOLTIP = "Dừng động cơ và giữ vị trí bằng dòng giữ, hoặc ngắt dòng để trục quay tự do."
 Blockly.Msg.ROBOTICS_STEPPER_RESET = "%1 đặt vị trí hiện tại = 0"
 Blockly.Msg.ROBOTICS_STEPPER_POSITION = "vị trí (bước)"
-Blockly.Msg.ROBOTICS_MOTOR_STATE_TOOLTIP = "Motor Driver V3: lần di chuyển gần nhất đã xong chưa, hoặc động cơ có bị dừng vì kẹt không. Mạch khác: đã tới đích = đúng, bị kẹt = sai."
+Blockly.Msg.ROBOTICS_MOTOR_STATE_TOOLTIP = "Motor Driver V3: lần di chuyển gần nhất đã xong chưa, hoặc động cơ có bị dừng vì kẹt không. ORC Hub (firmware 1.3): bị kẹt = động cơ E1/E2 đang bị tắt vì kẹt. Mạch khác: đã tới đích = đúng, bị kẹt = sai."
 Blockly.Msg.ROBOTICS_SERVO_INIT = "tạo %1 cổng %2 loại %3"
 Blockly.Msg.ROBOTICS_SERVO_LIMIT = "%1 đặt giới hạn góc %2 - %3 %4"
 Blockly.Msg.ROBOTICS_SERVO_ANGLE = "%1 xoay góc %2 tốc độ %3 %4"
@@ -174,3 +174,18 @@ Blockly.Msg.ROBOTICS_LINE_SENSOR_OFFSET_TOOLTIP = "Trước khi quay ở vạch,
 Blockly.Msg.ROBOTICS_LINE_TURN_OFFSET = "hoặc tiến thêm %1 giây trước khi quay ở vạch"
 Blockly.Msg.ROBOTICS_LINE_TURN_OFFSET_TOOLTIP = "Cùng mục đích với khối khoảng cách ở trên nhưng tính theo thời gian, dành cho robot không có encoder: khi gặp vạch, robot dò line tiếp trong chừng này giây ở tốc độ vào cua rồi mới quay. Đặt 0 để tắt. Ví dụ cảm biến cách trục 10 cm thì thử 0.4 đến 0.6 giây rồi chỉnh theo thực tế."
 Blockly.Msg.ROBOTICS_LINE_DEBUG = "%1 in dữ liệu dò line"
+
+// Motor / servo protection (ORC Hub, Motor Driver V2 firmware 1.3)
+Blockly.Msg.ROBOTICS_CAT_PROTECT = 'Bảo vệ động cơ (ORC Hub)';
+Blockly.Msg.ROBOTICS_MOTOR_SET_VOLTAGE = "%1 điện áp định mức %2 V";
+Blockly.Msg.ROBOTICS_MOTOR_SET_VOLTAGE_TOOLTIP = "Điện áp ghi trên động cơ (TT vàng: 6 V; JGA25-370 có bản 6 V và 12 V). Tốc độ 100% khi đó chỉ cấp đúng điện áp này, dù pin 2S hay 3S, nên động cơ 6 V không bị cháy khi dùng pin 3S. Cần firmware ORC Hub 1.3; mạch khác: bỏ qua.";
+Blockly.Msg.ROBOTICS_MOTOR_STALL_PROTECT = "chống kẹt động cơ encoder (E1, E2): tắt sau %1 giây bị kẹt";
+Blockly.Msg.ROBOTICS_MOTOR_STALL_PROTECT_TOOLTIP = "Động cơ cổng E1/E2 có điện nhưng encoder không quay quá số giây này thì mạch tắt động cơ 3 giây cho nguội (kẹt lại thì nghỉ lâu dần: 6, 12, 24 giây). Mặc định 3 giây; 0 = tắt chức năng. Dùng khối \"bị kẹt\" để biết động cơ đang bị tắt.";
+Blockly.Msg.ROBOTICS_MOTOR_RAMP = "tăng tốc từ từ: từ dừng tới tối đa trong %1 ms";
+Blockly.Msg.ROBOTICS_MOTOR_RAMP_TOOLTIP = "Động cơ M1, M2, E1, E2 đổi tốc độ từ từ thay vì đột ngột, đỡ giật hộp số khi khởi động và đổi chiều. 0 = tắt (mặc định). Robot dò line cần phản ứng nhanh thì để nhỏ (khoảng 100 ms) hoặc 0.";
+Blockly.Msg.ROBOTICS_MOTOR_CMD_TIMEOUT = "dừng động cơ khi chương trình ngừng gửi lệnh quá %1 giây";
+Blockly.Msg.ROBOTICS_MOTOR_CMD_TIMEOUT_TOOLTIP = "Nếu chương trình bị lỗi hoặc dừng mà động cơ vẫn đang chạy, mạch tự dừng M1, M2, E1, E2 sau số giây này. Đọc encoder hay pin cũng tính là còn liên lạc. Đừng đặt ngắn hơn khoảng chờ dài nhất trong chương trình. 0 = tắt (mặc định).";
+Blockly.Msg.ROBOTICS_MOTOR_CLEAR_STALL = "%1 xóa trạng thái kẹt";
+Blockly.Msg.ROBOTICS_MOTOR_CLEAR_STALL_TOOLTIP = "Xóa ghi nhớ kẹt của động cơ và thời gian nghỉ trở lại 3 giây. Động cơ đang nghỉ vẫn nghỉ cho hết thời gian.";
+Blockly.Msg.ROBOTICS_SERVO_RELEASE = "%1 thả lỏng";
+Blockly.Msg.ROBOTICS_SERVO_RELEASE_TOOLTIP = "Ngừng gửi xung: servo không giữ vị trí nữa, không còn ghì vào vật cản. Nên dùng khi tay gắp không cần giữ để servo khỏi nóng. Lệnh góc tiếp theo lại điều khiển servo bình thường.";

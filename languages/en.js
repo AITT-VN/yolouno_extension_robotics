@@ -94,7 +94,7 @@ Blockly.Msg.ROBOTICS_STEPPER_RELEASE = "release (no current)"
 Blockly.Msg.ROBOTICS_STEPPER_STOP_TOOLTIP = "Stops and holds the position with the hold current, or switches the current off so the shaft turns freely."
 Blockly.Msg.ROBOTICS_STEPPER_RESET = "%1 set current position = 0"
 Blockly.Msg.ROBOTICS_STEPPER_POSITION = "position (steps)"
-Blockly.Msg.ROBOTICS_MOTOR_STATE_TOOLTIP = "Motor Driver V3: whether the last move is finished, or whether the motor was stopped because it was blocked. Other drivers: reached = true, stalled = false."
+Blockly.Msg.ROBOTICS_MOTOR_STATE_TOOLTIP = "Motor Driver V3: whether the last move is finished, or whether the motor was stopped because it was blocked. ORC Hub (firmware 1.3): stalled = the E1/E2 motor is switched off because it was blocked. Other drivers: reached = true, stalled = false."
 Blockly.Msg.ROBOTICS_SERVO_INIT = "create %1 port %2 type %3"
 Blockly.Msg.ROBOTICS_SERVO_LIMIT = "%1 limit angle %2 - %3 %4"
 Blockly.Msg.ROBOTICS_SERVO_ANGLE = "%1 set angle %2 speed %3 %4"
@@ -174,3 +174,18 @@ Blockly.Msg.ROBOTICS_LINE_SENSOR_OFFSET_TOOLTIP = "Before turning at a crossing 
 Blockly.Msg.ROBOTICS_LINE_TURN_OFFSET = "or drive on %1 seconds before turning at a bar"
 Blockly.Msg.ROBOTICS_LINE_TURN_OFFSET_TOOLTIP = "Same purpose as the distance block above but timed, for robots without encoders: at a crossing the robot keeps following the line for this many seconds at the curve speed before it turns. Set 0 to switch it off. With the sensor 10 cm ahead of the axle, start around 0.4 to 0.6 seconds and tune."
 Blockly.Msg.ROBOTICS_LINE_DEBUG = "%1 line following debug print"
+
+// Motor / servo protection (ORC Hub, Motor Driver V2 firmware 1.3)
+Blockly.Msg.ROBOTICS_CAT_PROTECT = 'Motor protection (ORC Hub)';
+Blockly.Msg.ROBOTICS_MOTOR_SET_VOLTAGE = "%1 rated voltage %2 V";
+Blockly.Msg.ROBOTICS_MOTOR_SET_VOLTAGE_TOOLTIP = "Voltage written on the motor (yellow TT: 6 V; JGA25-370 comes in 6 V and 12 V). Speed 100% then gives only this voltage whatever the battery (2S or 3S), so a 6 V motor does not burn on a 3S pack. Needs ORC Hub firmware 1.3; ignored on other drivers.";
+Blockly.Msg.ROBOTICS_MOTOR_STALL_PROTECT = "encoder motor stall protection (E1, E2): switch off after %1 s blocked";
+Blockly.Msg.ROBOTICS_MOTOR_STALL_PROTECT_TOOLTIP = "When an E1/E2 motor is powered but its encoder does not turn for this long, the board switches it off for 3 s to cool down (longer after each new stall: 6, 12, 24 s). Default 3 s; 0 = off. The \"is stalled\" block tells when a motor is switched off.";
+Blockly.Msg.ROBOTICS_MOTOR_RAMP = "smooth speed changes: stop to full in %1 ms";
+Blockly.Msg.ROBOTICS_MOTOR_RAMP_TOOLTIP = "M1, M2, E1, E2 change speed gradually instead of at once, which spares the gearbox at start-up and when reversing. 0 = off (default). Keep it small (about 100 ms) or 0 for fast line followers.";
+Blockly.Msg.ROBOTICS_MOTOR_CMD_TIMEOUT = "stop the motors when the program sends nothing for %1 s";
+Blockly.Msg.ROBOTICS_MOTOR_CMD_TIMEOUT_TOOLTIP = "If the program crashes or stops while motors run, the board stops M1, M2, E1, E2 after this time. Reading encoders or the battery counts as contact. Do not set it shorter than the longest wait in the program. 0 = off (default).";
+Blockly.Msg.ROBOTICS_MOTOR_CLEAR_STALL = "%1 clear stall state";
+Blockly.Msg.ROBOTICS_MOTOR_CLEAR_STALL_TOOLTIP = "Forgets the stalls of this motor and sets the cool-down back to 3 s. A motor cooling down stays off until its time is over.";
+Blockly.Msg.ROBOTICS_SERVO_RELEASE = "%1 release";
+Blockly.Msg.ROBOTICS_SERVO_RELEASE_TOOLTIP = "Stops the pulses: the servo no longer holds its position or pushes against an obstacle. Use it when a gripper does not need to hold, so the servo does not heat up. The next angle command drives it again.";

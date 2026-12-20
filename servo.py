@@ -35,6 +35,20 @@ class Servo:
 
         self._limit_min = min
         self._limit_max = max
+        # ORC Hub / Motor Driver V2 firmware 1.3 also holds the pulses inside this range
+        f = getattr(self._driver, 'set_servo_range', None) if self._driver else None
+        if f:
+            f(self._port, 500 + int(min * 2000 / self._max_angle), 500 + int(max * 2000 / self._max_angle))
+
+    def release(self):
+        # stop the pulses: the servo goes limp and stops pushing (saves a blocked servo)
+        if self._driver:
+            f = getattr(self._driver, 'release_servo', None)
+            if f:
+                f(self._port)
+        else:
+            self._port.duty(0)
+        self._current_angle = None
 
     def _angle_to_pulse(self, angle):
         pulse = 25 + int((angle/self._max_angle)*100)

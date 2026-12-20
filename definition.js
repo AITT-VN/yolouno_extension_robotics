@@ -973,6 +973,99 @@ Blockly.Python["robotics_motor_state"] = function (block) {
   return [motor + "." + state, Blockly.Python.ORDER_NONE];
 };
 
+/* ---------- Motor / servo protection (ORC Hub, Motor Driver V2 firmware 1.3) ----------
+ * Older firmware ignores these settings, so the blocks never raise there. */
+
+function robotics_protect_block(name, message, args, tooltip, output) {
+  Blockly.Blocks[name] = {
+    init: function () {
+      var def = {
+        "message0": message,
+        "args0": args,
+        "inputsInline": true,
+        "colour": roboticsMotorBlockColor,
+        "tooltip": tooltip,
+        "helpUrl": ""
+      };
+      if (output) {
+        def.output = output;
+      } else {
+        def.previousStatement = null;
+        def.nextStatement = null;
+      }
+      this.jsonInit(def);
+    }
+  };
+}
+
+function robotics_protect_driver() {
+  Blockly.Python.definitions_['import_robotics_mdv2'] = 'from mdv2 import *';
+  Blockly.Python.definitions_['init_motor_driver_v2'] = 'md_v2 = MotorDriverV2()';
+  return 'md_v2';
+}
+
+robotics_protect_block('robotics_motor_set_voltage', Blockly.Msg.ROBOTICS_MOTOR_SET_VOLTAGE,
+  [
+    { "type": "field_dropdown", "name": "motor", "options": robotics_motors },
+    { "type": "input_value", "name": "volts", "check": "Number" }
+  ], Blockly.Msg.ROBOTICS_MOTOR_SET_VOLTAGE_TOOLTIP);
+
+Blockly.Python["robotics_motor_set_voltage"] = function (block) {
+  var motor = block.getFieldValue("motor");
+  var volts = Blockly.Python.valueToCode(block, 'volts', Blockly.Python.ORDER_ATOMIC);
+  return motor + ".set_voltage(" + volts + ")\n";
+};
+
+robotics_protect_block('robotics_motor_stall_protect', Blockly.Msg.ROBOTICS_MOTOR_STALL_PROTECT,
+  [
+    { "type": "input_value", "name": "seconds", "check": "Number" }
+  ], Blockly.Msg.ROBOTICS_MOTOR_STALL_PROTECT_TOOLTIP);
+
+Blockly.Python["robotics_motor_stall_protect"] = function (block) {
+  var seconds = Blockly.Python.valueToCode(block, 'seconds', Blockly.Python.ORDER_ATOMIC);
+  return robotics_protect_driver() + ".set_stall_time(int(" + seconds + " * 1000))\n";
+};
+
+robotics_protect_block('robotics_motor_ramp', Blockly.Msg.ROBOTICS_MOTOR_RAMP,
+  [
+    { "type": "input_value", "name": "ms", "check": "Number" }
+  ], Blockly.Msg.ROBOTICS_MOTOR_RAMP_TOOLTIP);
+
+Blockly.Python["robotics_motor_ramp"] = function (block) {
+  var ms = Blockly.Python.valueToCode(block, 'ms', Blockly.Python.ORDER_ATOMIC);
+  return robotics_protect_driver() + ".set_ramp(int(" + ms + "))\n";
+};
+
+robotics_protect_block('robotics_motor_cmd_timeout', Blockly.Msg.ROBOTICS_MOTOR_CMD_TIMEOUT,
+  [
+    { "type": "input_value", "name": "seconds", "check": "Number" }
+  ], Blockly.Msg.ROBOTICS_MOTOR_CMD_TIMEOUT_TOOLTIP);
+
+Blockly.Python["robotics_motor_cmd_timeout"] = function (block) {
+  var seconds = Blockly.Python.valueToCode(block, 'seconds', Blockly.Python.ORDER_ATOMIC);
+  return robotics_protect_driver() + ".set_command_timeout(int(" + seconds + " * 1000))\n";
+};
+
+robotics_protect_block('robotics_motor_clear_stall', Blockly.Msg.ROBOTICS_MOTOR_CLEAR_STALL,
+  [
+    { "type": "field_dropdown", "name": "motor", "options": robotics_motors }
+  ], Blockly.Msg.ROBOTICS_MOTOR_CLEAR_STALL_TOOLTIP);
+
+Blockly.Python["robotics_motor_clear_stall"] = function (block) {
+  var motor = block.getFieldValue("motor");
+  return motor + ".clear_stall()\n";
+};
+
+robotics_protect_block('robotics_servo_release', Blockly.Msg.ROBOTICS_SERVO_RELEASE,
+  [
+    { "type": "field_dropdown", "name": "servo", "options": robotics_servos }
+  ], Blockly.Msg.ROBOTICS_SERVO_RELEASE_TOOLTIP);
+
+Blockly.Python["robotics_servo_release"] = function (block) {
+  var servo = block.getFieldValue("servo");
+  return servo + ".release()\n";
+};
+
 /* ---------- Stepper motors (Motor Driver V3, Motor Driver V1) ----------
  * stepper_motor.py prints a note and does nothing on drivers without a
  * stepper output, so these blocks never raise there. */

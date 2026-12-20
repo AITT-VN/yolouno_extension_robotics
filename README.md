@@ -24,7 +24,26 @@ Khối "Điều khiển chính xác (Motor Driver V3)" (cần khối bật encod
 | giữ vị trí hiện tại | `m.hold()` | servo vị trí | phanh |
 | giảm tốc dừng êm | `await m.stop_smooth(then)` | giảm tốc rồi phanh / giữ / thả | dừng ngay |
 | giới hạn dòng, PID | `m.set_current(mA)`, `m.set_pid(kp, ki, kd)` | ghi vào mạch | bỏ qua |
-| đã tới đích / bị kẹt | `m.done()`, `m.is_stalled()` | đọc từ mạch | `True` / `False` |
+| đã tới đích / bị kẹt | `m.done()`, `m.is_stalled()` | đọc từ mạch | `True` / `False` (ORC Hub firmware 1.3: bị kẹt đọc từ mạch, cổng E1/E2) |
+
+### Bảo vệ động cơ (ORC Hub / Motor Driver V2 firmware 1.3)
+
+Firmware 1.3 của ORC Hub (CH32V203 trên rev F, RP2040 trên rev D/E) có lớp bảo vệ động cơ và servo, mô tả ở
+[firmware_motor_driver_v2](https://github.com/AITT-VN/firmware_motor_driver_v2) (`mdv2_ch32v203_firmware/README.md`,
+mục "Protection"). `MotorDriverV2()` đưa mọi cài đặt về mặc định khi chương trình bắt đầu. Firmware cũ bỏ qua các
+lệnh này, chương trình vẫn chạy.
+
+| Khối (nhóm "Bảo vệ động cơ (ORC Hub)") | Hàm | Mặc định | Tác dụng |
+|---|---|---|---|
+| … điện áp định mức … V | `m.set_voltage(v)` / `md_v2.set_motor_voltage(motors, v)` | tắt | 100 % tốc độ = đúng điện áp ghi trên động cơ, dù pin 2S hay 3S (cả M3/M4 do ESP32 lái) |
+| chống kẹt động cơ encoder: tắt sau … giây | `md_v2.set_stall_time(ms, cooldown_ms, min_power)` | bật, 3 s | E1/E2 có điện mà encoder đứng yên → tắt 3 s cho nguội, kẹt tiếp thì 6, 12, 24 s |
+| tăng tốc từ từ … ms | `md_v2.set_ramp(ms)` | tắt | M1, M2, E1, E2 đổi tốc độ từ từ |
+| dừng động cơ khi chương trình ngừng gửi lệnh … giây | `md_v2.set_command_timeout(ms)` | tắt | chương trình lỗi/dừng thì mạch tự dừng M1, M2, E1, E2 |
+| … bị kẹt / … xóa trạng thái kẹt | `m.is_stalled()`, `m.clear_stall()`, `md_v2.stalled(motors)`, `md_v2.stalled_before(motors)` | | đọc / xóa trạng thái kẹt |
+| servo … thả lỏng | `s.release()` / `md_v2.release_servo(i)` | | ngừng xung, servo không ghì nữa |
+| servo … đặt giới hạn góc (khối cũ) | `s.limit(min, max)` | 0..180 | giờ mạch cũng giữ xung trong khoảng này (`md_v2.set_servo_range`) |
+
+Thêm: `md_v2.set_servo_speed(i, độ/giây)`, `md_v2.timed_out()`.
 
 ## Động cơ bước (stepper)
 
