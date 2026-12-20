@@ -1,5 +1,6 @@
 from micropython import const
 from machine import SoftI2C, Pin, PWM
+from time import ticks_ms, ticks_diff
 from setting import *
 from utility import *
 from constants import *
@@ -34,6 +35,25 @@ MDV2_REG_ENCODER1       = const(44)
 MDV2_REG_ENCODER2       = const(48)
 MDV2_REG_SPEED_E1       = const(52)
 MDV2_REG_SPEED_E2       = const(54)
+
+# Motor / servo protection (firmware 1.3: CH32V203 on ORC Hub rev F, RP2040 on rev D / E).
+# Older firmware ignores writes to these registers, so the functions below are safe there.
+MDV2_REG_FAULT          = const(56)  # motors cut by the stall protection now
+MDV2_REG_FAULT_LATCHED  = const(57)  # motors cut since the last clear
+MDV2_REG_STATUS         = const(58)  # bit 0: the command timeout stopped the motors
+MDV2_REG_FAULT_CLEAR    = const(64)
+MDV2_REG_CONFIG_RESET   = const(65)  # write 0xA5: all protection settings to defaults
+MDV2_REG_SERVO_RELEASE  = const(66)
+MDV2_REG_MOTOR_VOLTAGE  = const(68)  # u8 x 4 (M1, M2, E1, E2), 0.1 V, 0 = no limit
+MDV2_REG_RAMP_MS        = const(72)
+MDV2_REG_STALL_MS       = const(74)
+MDV2_REG_STALL_COOL_MS  = const(76)
+MDV2_REG_STALL_POWER    = const(78)
+MDV2_REG_CMD_TIMEOUT_MS = const(80)
+MDV2_REG_SERVO_MIN_US   = const(84)  # u16 x 4
+MDV2_REG_SERVO_MAX_US   = const(92)  # u16 x 4
+MDV2_REG_SERVO_SPEED    = const(100) # u16 x 4, degrees per second, 0 = no limit
+_MDV2_PORTS = (M1, M2, E1, E2)       # order of the per-motor registers
 
 MOTOR_FREQ = const(1000)
 MOTOR_MAX_DUTY = const(1023)
@@ -71,6 +91,12 @@ class MotorDriverV2():
         if who_am_i != MDV2_DEFAULT_I2C_ADDRESS:
             raise RuntimeError("Motor driver not found. Expected: " + str(address) + ", scanned: " + str(who_am_i))
         else:
+            # The board keeps its settings while the Yolo UNO restarts: every program starts
+            # from the protection defaults (stall cut-off on E1 / E2 only).
+            self._rated = {M3: 0, M4: 0}   # rated voltage of the ESP32-driven ports
+            self._bat = 0
+            self._bat_ms = 0
+            self._write_8(MDV2_REG_CONFIG_RESET, 0xA5)
             self.stop(ALL)
 
     #################### BASIC  FUNCTIONS ####################
@@ -85,9 +111,26 @@ class MotorDriverV2():
         return round(battery/10, 1)
     
     #################### ESP32 MOTOR CONTROL ##################
+    def _esp_scale(self, index):
+        # rated-voltage limit for M3 / M4 (the board does it for the other ports)
+        rated = self._rated.get(index, 0)
+        if not rated:
+            return 1
+        if self._bat == 0 or ticks_diff(ticks_ms(), self._bat_ms) > 1000:
+            try:
+                self._bat = self.battery()
+            except OSError:
+                pass
+            self._bat_ms = ticks_ms()
+        if self._bat < 3 or self._bat <= rated:
+            return 1
+        return rated / self._bat
+
     def _set_motors_esp(self, index, value=0):
         value = max(min(100, value), -100)
         duty = int(translate(abs(value), 0, 100, 0, MOTOR_MAX_DUTY))
+        if index in (M3, M4):
+            duty = int(duty * self._esp_scale(index))
 
         if index & M3:
             if value >= 0: # Forward
@@ -135,6 +178,71 @@ class MotorDriverV2():
     def set_servo(self, index, angle, max=180):
         angle = int(angle*180/max)
         self._write_16(MDV2_REG_SERVOS[index], angle)
+
+    #################### PROTECTION (firmware 1.3) ####################
+
+    def set_motor_voltage(self, motors, volts):
+        # Rated voltage of the motors on these ports: speed 100 % then gives this voltage on
+        # average whatever the battery (6 V TT motor on a 3S pack). 0 = no limit.
+        dv = int(max(0, min(25.5, volts)) * 10)
+        for i in range(4):
+            if motors & _MDV2_PORTS[i]:
+                self._write_8(MDV2_REG_MOTOR_VOLTAGE + i, dv)
+        for p in (M3, M4):
+            if motors & p:
+                self._rated[p] = dv / 10
+
+    def set_ramp(self, ms):
+        # time from stop to full speed for M1, M2, E1, E2 (0 = no ramp)
+        self._write_16(MDV2_REG_RAMP_MS, int(max(0, min(65535, ms))))
+
+    def set_stall_time(self, ms, cooldown_ms=None, min_power=None):
+        # E1 / E2 (ports with encoder): power on but the encoder does not move for ms -> the
+        # motor is switched off for cooldown_ms (doubled after each new stall). 0 = off.
+        self._write_16(MDV2_REG_STALL_MS, int(max(0, min(65535, ms))))
+        if cooldown_ms is not None:
+            self._write_16(MDV2_REG_STALL_COOL_MS, int(max(100, min(65535, cooldown_ms))))
+        if min_power is not None:
+            # % of full power from which a standstill counts as a stall (default 30)
+            self._write_16(MDV2_REG_STALL_POWER, int(max(1, min(100, min_power)) * 10))
+
+    def set_command_timeout(self, ms):
+        # stop M1, M2, E1, E2 when the board hears nothing for ms (program stopped or crashed); 0 = off
+        self._write_16(MDV2_REG_CMD_TIMEOUT_MS, int(max(0, min(65535, ms))))
+
+    def stalled(self, motors=ALL):
+        # True if one of these motors is switched off by the stall protection now
+        try:
+            return bool(self._read_8(MDV2_REG_FAULT) & motors)
+        except OSError:
+            return False
+
+    def stalled_before(self, motors=ALL):
+        # True if one of these motors was switched off since the last clear_stall()
+        try:
+            return bool(self._read_8(MDV2_REG_FAULT_LATCHED) & motors)
+        except OSError:
+            return False
+
+    def clear_stall(self, motors=ALL):
+        self._write_8(MDV2_REG_FAULT_CLEAR, motors & ALL)
+
+    def timed_out(self):
+        # True if the command timeout stopped the motors (cleared by clear_stall())
+        return bool(self._read_8(MDV2_REG_STATUS) & 1)
+
+    def set_servo_range(self, index, min_us, max_us):
+        # pulse range of a servo port: keeps it off its mechanical end stops
+        self._write_16(MDV2_REG_SERVO_MIN_US + 2 * index, int(min_us))
+        self._write_16(MDV2_REG_SERVO_MAX_US + 2 * index, int(max_us))
+
+    def set_servo_speed(self, index, deg_per_s):
+        # top speed of a servo port in degrees per second (0 = no limit)
+        self._write_16(MDV2_REG_SERVO_SPEED + 2 * index, int(max(0, min(65535, deg_per_s))))
+
+    def release_servo(self, index):
+        # stop the pulses: the servo goes limp and stops pushing
+        self._write_8(MDV2_REG_SERVO_RELEASE, 1 << index)
 
     def get_encoder(self, motors=ALL):
         self._read_32_array(MDV2_REG_ENCODER1, self._encoders)

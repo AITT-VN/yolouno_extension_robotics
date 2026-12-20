@@ -229,6 +229,7 @@ class FakeV2:
         self.ptr = 0; self.pos = [0.0, 0.0]; self.duty = [0, 0]; self.braked = 0; self.log = []
     def write(self, reg, data):
         self.log.append((reg, data))
+        if reg >= 40: return   # firmware 1.1 / 1.2: read-only area, protection settings ignored
         for i, b in enumerate(data): self.bank[reg + i] = b
         if reg == 16:
             idx, spd = struct.unpack_from('<Hh', self.bank, 16)

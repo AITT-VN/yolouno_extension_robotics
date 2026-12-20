@@ -96,6 +96,42 @@
       </block>
 
       <sep gap="30"></sep>
+      <label text="{{ROBOTICS_CAT_PROTECT}}" web-class="blockLabelStyle"></label>
+      <block type="robotics_motor_set_voltage">
+        <value name="volts">
+          <shadow type="math_number">
+            <field name="NUM">6</field>
+          </shadow>
+        </value>
+      </block>
+      <block type="robotics_motor_stall_protect">
+        <value name="seconds">
+          <shadow type="math_number">
+            <field name="NUM">3</field>
+          </shadow>
+        </value>
+      </block>
+      <block type="robotics_motor_ramp">
+        <value name="ms">
+          <shadow type="math_number">
+            <field name="NUM">200</field>
+          </shadow>
+        </value>
+      </block>
+      <block type="robotics_motor_cmd_timeout">
+        <value name="seconds">
+          <shadow type="math_number">
+            <field name="NUM">2</field>
+          </shadow>
+        </value>
+      </block>
+      <block type="robotics_motor_state">
+        <field name="state">is_stalled()</field>
+      </block>
+      <block type="robotics_motor_clear_stall" />
+      <block type="robotics_servo_release" />
+
+      <sep gap="30"></sep>
       <label text="{{ROBOTICS_CAT_PRECISE_MOTORS}}" web-class="blockLabelStyle"></label>
       <block type="robotics_motor_tune" />
       <block type="robotics_motor_run_rpm">

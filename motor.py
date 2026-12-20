@@ -407,10 +407,24 @@ class DCMotor:
         return True
 
     def is_stalled(self):
-        # True if Motor Driver V3 stopped this motor because it was blocked
-        if self._driver_closed_loop():
-            return self.driver.stalled(self.port)
+        # True if the driver stopped this motor because it was blocked (Motor Driver V3, and
+        # the E1 / E2 ports of ORC Hub / Motor Driver V2 with firmware 1.3)
+        f = getattr(self.driver, 'stalled', None) if self.driver else None
+        if f:
+            return f(self.port)
         return False
+
+    def clear_stall(self):
+        f = getattr(self.driver, 'clear_stall', None) if self.driver else None
+        if f:
+            f(self.port)
+
+    def set_voltage(self, volts):
+        # rated voltage of this motor: 100 % speed never gives it more on average
+        # (ORC Hub / Motor Driver V2 firmware 1.3; ignored elsewhere)
+        f = getattr(self.driver, 'set_motor_voltage', None) if self.driver else None
+        if f:
+            f(self.port, volts)
 
     def save_settings(self):
         # store tune / PID / current values in Motor Driver V3's flash
